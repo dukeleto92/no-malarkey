@@ -172,9 +172,18 @@ campaignTrail_temp.questions_json = [
     },
     {
         "model": "campaign_trail.question",
-        "pk": 815,
+        "pk": 821,
         "fields": {
             "priority": 19,
+            "description": "The Republican National Convention is underway.",
+            "likelihood": 1
+        }
+    },
+    {
+        "model": "campaign_trail.question",
+        "pk": 815,
+        "fields": {
+            "priority": 20,
             "description": "It all happens so fast. You have to decide now. “What are your orders, Mr. President?”",
             "likelihood": 1
         }
@@ -748,6 +757,38 @@ campaignTrail_temp.answers_json = [
         "fields": {
             "question": 820,
             "description": "We can't afford to let Republicans fearmonger on this. I saw some joker on Fox News calling for a nationwide quarantine. Let's just focus on sequestering the nursing homes and the most vulnerable, but minimize other disruptions. Heck, this is the approach Sweden is taking, and they're as progressive as it gets."
+        }
+    },
+    {
+        "model": "campaign_trail.answer",
+        "pk": 8211,
+        "fields": {
+            "question": 821,
+            "description": "The Republican National Convention is underway."
+        }
+    },
+    {
+        "model": "campaign_trail.answer",
+        "pk": 8212,
+        "fields": {
+            "question": 821,
+            "description": "The Republican National Convention is underway."
+        }
+    },
+    {
+        "model": "campaign_trail.answer",
+        "pk": 8213,
+        "fields": {
+            "question": 821,
+            "description": "The Republican National Convention is underway."
+        }
+    },
+    {
+        "model": "campaign_trail.answer",
+        "pk": 8214,
+        "fields": {
+            "question": 821,
+            "description": "The Republican National Convention is underway."
         }
     }
 ]
@@ -8040,6 +8081,42 @@ campaignTrail_temp.answer_feedback_json = [
             "answer": 8204,
             "candidate": 300,
             "answer_feedback": "A double-masked Lovett livestreams on Twitter from a testing center in Los Angeles, panning the iPhone camera to show a line around the block. “This is Joe Biden's fault!” On MSNBC, Mika praises your decision not to panic. At least she gets it."
+        }
+    },
+    {
+        "model": "campaign_trail.answer_feedback",
+        "pk": 9072,
+        "fields": {
+            "answer": 8211,
+            "candidate": 300,
+            "answer_feedback": "The Republican National Convention is underway."
+        }
+    },
+    {
+        "model": "campaign_trail.answer_feedback",
+        "pk": 9073,
+        "fields": {
+            "answer": 8212,
+            "candidate": 300,
+            "answer_feedback": "The Republican National Convention is underway."
+        }
+    },
+    {
+        "model": "campaign_trail.answer_feedback",
+        "pk": 9074,
+        "fields": {
+            "answer": 8213,
+            "candidate": 300,
+            "answer_feedback": "The Republican National Convention is underway."
+        }
+    },
+    {
+        "model": "campaign_trail.answer_feedback",
+        "pk": 9075,
+        "fields": {
+            "answer": 8214,
+            "candidate": 300,
+            "answer_feedback": "The Republican National Convention is underway."
         }
     }
 ]

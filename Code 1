@@ -185,7 +185,7 @@ campaignTrail_temp.global_parameter_json = [
             "issue_stance_6_max": 0.71,
             "global_variance": 0.01,
             "state_variance": 0.005,
-            "question_count": 20,
+            "question_count": 21,
             "default_map_color_hex": "#C9C9C9",
             "no_state_map_color_hex": "#999999"
         }
@@ -342,7 +342,8 @@ campaignTrail_temp.cyoa = true;
    10 Q8 Guns · 11 Q9 RBG vacancy · 12 Q10 Crossfire Hurricane ·
    13 Q11 Executive Time · 14 Q12 Warren Relationship · 15 Q13 Midterms ·
    16 Q14 Immigration · 17 Q15 The Ticket · 18 Q16 COVID ·
-   19 A HOUSE OF DYNAMITE (terminal, reached only via Q7 A2)
+   19 Q17 Nominee Reveal (one slot, rewritten per nominee — see NM_REVEAL) ·
+   20 A HOUSE OF DYNAMITE (terminal, reached only via Q7 A2)
 
    The engine labels every screen "Question {question_number+1} of
    {question_count}", but question_number is an index into questions_json.
@@ -354,7 +355,7 @@ campaignTrail_temp.cyoa = true;
 
    Do NOT change question_count to 16 without also removing the branch
    indices; election night requires question_number === question_count
-   exactly, and jumps target 18/19 against a 20-slot array. */
+   exactly, and jumps target 19/20 against a 21-slot array. */
 
 var nm = {
     // Tier A — bounded positional axes (bible §2). rec_progressive clamps at
@@ -727,6 +728,121 @@ function nmAfterQ15() {
    after the phase's last write, before the engine paints anything else. */
 function nmEndGovern() {
     nmResolveNominee();
+    nmWriteReveal(nm.gop_nominee);
+}
+
+/* Where a run goes once the govern phase is over — the jump that ends each
+   Q16 answer. To Q17 (index 19, reached by not jumping at all) if the nominee
+   has a drafted reveal; otherwise over Q17 and the terminal to index 20, which
+   the engine increments to 21 = question_count: election night. The terminal
+   route does not come through here — it ends the run without a reveal. */
+function nmLeaveGovern() {
+    if (!NM_REVEAL[nm.gop_nominee]) campaignTrail_temp.question_number = 20;
+}
+
+/* ============================================================
+   Q17 — Nominee Reveal (the doc's "Question 17(a) - Republican
+   Challengers").
+
+   The convention scene for whoever the cascade named. Nine nominees, one
+   questions_json slot (pk 821, index 19): rather than nine parked slots and
+   nine jumps, the slot's question text, its four answers and their advisor
+   feedback are rewritten in place by nmWriteReveal() when the cascade fires.
+   The engine reads all three live — questionHTML() looks the question up by
+   index and filters answers_json by question pk on every paint, and
+   answerEffects() finds feedback by answer pk at the moment it is shown — so
+   whatever is written here at the end of Q16 is what the player sees.
+
+   ADDING A NOMINEE is one entry below, keyed by his NM_GOP_ROSTER `key`:
+     question  the scene
+     answers   exactly four, in the doc's order (the engine shuffles them),
+               each { text, feedback }. feedback may be null: that answer
+               then gets no advisor screen, which is how the engine treats an
+               answer with no feedback record.
+   Nothing else changes. A nominee with no entry skips Q17 (nmLeaveGovern),
+   so the cascade can name anyone at any stage of drafting.
+
+   Drafted: Trump, Christie. FX: none yet for any reveal (see case 8211).
+
+   Prose is the doc's, with the file's conventions: straight apostrophes,
+   curly double quotes.
+   ============================================================ */
+var NM_REVEAL_PK = 821;
+var NM_REVEAL_ANSWERS = [8211, 8212, 8213, 8214];
+var NM_REVEAL_FEEDBACK = [9072, 9073, 9074, 9075]; // feedback record pks, one per answer above
+
+var NM_REVEAL = {
+    trump: {
+        question: "You still can't believe it. To your shock and horror, you watch Donald Trump, maskless and smiling, walk onto the stage at the Republican National Convention with his running mate, Chris Christie. You thought you'd vanquished him for good. Jill looks at you for an answer. How are you going to stop him again?",
+        answers: [
+            { text: "Isn't it obvious? I run on my record! The Republican Party might be completely in Trump's thrall, but most voters aren't Republicans. Once I remind them how much I've done, they'll reject that bozo all over again. Nothing to worry about.",
+              feedback: "The sad truth is that if you had a record to run on, Trump would not have gotten anywhere close to another nomination. The American people want change. You need to find another way to stop this runaway train." },
+            { text: "This is a five-alarm fire. People obviously don't think we're doing a good job. We need a campaign reset. Get Barack on the phone.",
+              feedback: "Obama is helpful and offers to campaign for you - while abiding by social distancing protocols, of course - but there is only so much he can do. Vietor, interviewing Tucker Carlson, agrees that the American people are hungry for populist solutions." },
+            { text: "Listen, I don't like it, but the rules of the game have changed. We gotta be nimble here. We beat Trump at his own game, see? Dial up the populism to 11.",
+              feedback: "“Too little, too late!” Lovett complains from his home office setup. “He was elected to stop Trump, and instead he let him right back in through the front door.” His guest - Hunter tells you he's a Twitch streamer, whatever the hell that means - politely agrees." },
+            { text: "Alright, we gotta go gloves off. Play the hits: Access Hollywood, Trump University, the Russia stuff. People just gotta remember how bad this guy really is.",
+              feedback: "This might have worked four years ago, but it sure isn't going to work now. On Keepin' It 1600, Rhodes claims that the country might have been better off if Trump had won in 2016. “At least he'd be on his way out by now.” Would he?" }
+        ]
+    },
+    christie: {
+        question: "He's impossible to miss. Chris Christie waddles across the stage, six feet from his running mate, Senator Tim Scott. Klain says Christie is a Trump knockoff, chosen only because you put the genuine article behind bars. Nevertheless, he also says you have to take this challenge seriously.",
+        answers: [
+            { text: "This guy. What does he even stand for? He was real nice to Barack, only to turn around and endorse Trump in 2016. Let's hammer him on his hypocrisy and remind our voters that this joker is just a bad Trump impersonator.",
+              feedback: "This isn't the worst line of attack, but even if you can make Christie as unpopular as you are, he'll still have the upper hand." },
+            { text: "This could be tricky. People see Chris as a moderate even though he's ultra-MAGA. The best angle here is corruption. Remember that whole thing with the bridge? We gotta get people to see him as a Tony Soprano type.",
+              feedback: "This helps you with your base, but the rest of the country is receptive to Christie's message. On Keepin' It 1600, recurring guest Tim Miller announces he's re-registered as a Republican." },
+            { text: "Real conservatives still hate this guy's guts. He's a blue-state moderate at the end of the day. It couldn't hurt to play up some of my more…traditional positions. I was tough on crime and supported foreign intervention in the Senate. Maybe we can get some of those ancestral Democrats back on board.",
+              feedback: "On Keepin' It 1600's new spinoff foreign policy show, Blob Damn It, Rhodes solemnly announces that he is endorsing Green Party nominee Jill Stein." },
+            // The doc has no advisor feedback for this answer yet.
+            { text: "We're not going to be able to out-moderate Christie. Double down on the progressiveism. If we turn out our base, we might be able to salvage this thing.",
+              feedback: null }
+        ]
+    }
+};
+
+function nmFindByPk(list, pk) {
+    for (var i = 0; i < list.length; i++) if (list[i].pk === pk) return list[i];
+    return null;
+}
+
+/* Code 2's placeholder text for the slot, captured the first time the slot is
+   written. Code 1 is evaluated before Code 2, so it cannot be read at load. */
+var NM_REVEAL_BLANK = null;
+
+/* Writes the reveal for `key` into the slot, or puts Code 2's placeholder back
+   for a key with no entry (null included — the Benefit Checker preview uses
+   that to undo a Q16 dry run). Idempotent; reads nothing but its argument. */
+function nmWriteReveal(key) {
+    var t = campaignTrail_temp;
+    var q = nmFindByPk(t.questions_json, NM_REVEAL_PK);
+    if (!q) return;
+    var i, a, fb;
+    if (NM_REVEAL_BLANK === null) {
+        NM_REVEAL_BLANK = { question: q.fields.description, answers: [], feedback: [] };
+        for (i = 0; i < NM_REVEAL_ANSWERS.length; i++) {
+            a = nmFindByPk(t.answers_json, NM_REVEAL_ANSWERS[i]);
+            fb = nmFindByPk(t.answer_feedback_json, NM_REVEAL_FEEDBACK[i]);
+            NM_REVEAL_BLANK.answers.push(a ? a.fields.description : "");
+            NM_REVEAL_BLANK.feedback.push(fb ? fb.fields.answer_feedback : "");
+        }
+    }
+    var r = NM_REVEAL[key];
+    q.fields.description = r ? r.question : NM_REVEAL_BLANK.question;
+    for (i = 0; i < NM_REVEAL_ANSWERS.length; i++) {
+        a = nmFindByPk(t.answers_json, NM_REVEAL_ANSWERS[i]);
+        fb = nmFindByPk(t.answer_feedback_json, NM_REVEAL_FEEDBACK[i]);
+        var row = r ? r.answers[i] : null;
+        if (a) a.fields.description = row ? row.text : NM_REVEAL_BLANK.answers[i];
+        if (fb) {
+            fb.fields.answer_feedback = row ? (row.feedback || "") : NM_REVEAL_BLANK.feedback[i];
+            /* answerEffects() skips the advisor screen when no record matches
+               the answer, so a null feedback unhooks the record rather than
+               showing an empty box. It stays in the array, at its index, so
+               the Benefit Checker's index-based feedback snapshot still lines up. */
+            fb.fields.answer = (row && !row.feedback) ? null : NM_REVEAL_ANSWERS[i];
+        }
+    }
 }
 
 /* The body of cyoAdventure, split out so it can be run twice: once for
@@ -843,7 +959,7 @@ function nmApplyAnswer(ans) {
             // The doc's dangling fourth FX-ELSE is dead code and is dropped per bible §9.4
             if (nm.rec_foreign >= 2) {
                 nm.terminal = "HOUSE_OF_DYNAMITE"; // no tallies, hard stop (bible §8)
-                campaignTrail_temp.question_number = 18; // next shown = index 19 (terminal)
+                campaignTrail_temp.question_number = 19; // next shown = index 20 (terminal)
             } else if (nm.delivery >= NM_GATE.q7_failure_check) {
                 nmAdd("rec_foreign", 2); nmAdd("delivery", 1); nmAfterQ7(); // CONTAINED
             } else {
@@ -1110,7 +1226,7 @@ function nmApplyAnswer(ans) {
             nmAfterQ15();
             break;
 
-        /* ---- Q16 — COVID (index 18; last question; ends the run) ----
+        /* ---- Q16 — COVID (index 18; last govern question; ends the phase) ----
            The phase's first question that writes neither delivery nor any Tier
            A axis. It settles covid_response and covid_posture and nothing
            else, so it cannot disturb the ledger or any gate behind it — which
@@ -1132,35 +1248,52 @@ function nmApplyAnswer(ans) {
            election night follows immediately and an unnamed opponent on the
            final map is a bug.
 
-           Jump lands question_number on 19, which the engine increments to
-           20 = question_count — election night fires only on strict equality,
-           and the jump also steps over the terminal parked at index 19. */
+           Then nmLeaveGovern() decides where the run goes: on to Q17, the
+           nominee reveal at index 19, if the doc has drafted one for the man
+           the cascade just named; otherwise straight to election night, by the
+           same jump over the terminal that every Q16 answer used to make. */
         case 8201:
             if (nm.harris_scotus) { nm.covid_response += 2; }
             else { nm.covid_response -= 1; nmAdd("rec_legitimacy", -1); }
             nm.covid_posture = "federal"; // both branches
             nmEndGovern();
-            campaignTrail_temp.question_number = 19;
+            nmLeaveGovern();
             break;
         case 8202:
             if (nm.rec_legitimacy >= NM_GATE.q16_rally) { nm.covid_response += 1; }
             nm.covid_posture = "guidance";
             nmEndGovern();
-            campaignTrail_temp.question_number = 19;
+            nmLeaveGovern();
             break;
         case 8203:
             nm.covid_response += 1; nm.covid_posture = "production";
             nmEndGovern();
-            campaignTrail_temp.question_number = 19;
+            nmLeaveGovern();
             break;
         case 8204:
             nm.covid_response -= 2; nm.covid_posture = "shielding";
             nmEndGovern();
-            campaignTrail_temp.question_number = 19;
+            nmLeaveGovern();
+            break;
+
+        /* ---- Q17 — Nominee Reveal (index 19) ----
+           One slot, four answer pks, and whichever nominee's text
+           nmWriteReveal() put there when the cascade fired. The doc has no FX
+           lines for any reveal yet, so the answers write nothing: they are
+           prose until it does. When FX arrive they will differ per nominee,
+           so branch on nm.gop_nominee here.
+
+           Every answer jumps to 20, which the engine increments to 21 =
+           question_count — election night — stepping over the terminal. */
+        case 8211:
+        case 8212:
+        case 8213:
+        case 8214:
+            campaignTrail_temp.question_number = 20;
             break;
 
         // ---- A HOUSE OF DYNAMITE terminal ----
-        // No jump needed: index 19 + 1 = 20 = question_count, so the game ends.
+        // No jump needed: index 20 + 1 = 21 = question_count, so the game ends.
         // The govern phase ends here too, nine questions early, and the cascade
         // still has to run: election night follows this answer, and an unnamed
         // opponent on the final map is a bug, not a mood. The record is short
@@ -1172,9 +1305,34 @@ function nmApplyAnswer(ans) {
     }
 }
 
+/* Question pks that must never be preceded by a campaign visit. The engine
+   offers a visit before every even index (nextQuestion(): `question_number
+   % 2 === 0` with has_visits on), so whether a screen gets one is an accident
+   of where it sits in questions_json — and each time a question is added,
+   everything parked behind it changes parity. These two are exempt on
+   purpose, wherever they sit:
+     821  the nominee reveal — the visit map's ESTIMATED SUPPORT list names
+          the opponent, so a visit before it would spoil the reveal.
+     815  the House of Dynamite — "It all happens so fast. You have to decide
+          now." does not survive a detour through Ohio first.
+   has_visits is read live (PROPS.ELECTIONS is a getter over election_json),
+   and cyoAdventure runs inside nextQuestion() before the index moves, so
+   setting it here, from the index the answer is about to land on, covers
+   every route — natural or jumped. */
+var NM_NO_VISIT = { 821: true, 815: true };
+var NM_HAS_VISITS = campaignTrail_temp.election_json[0].fields.has_visits;
+
+function nmGateVisits() {
+    try {
+        var t = campaignTrail_temp, next = t.questions_json[t.question_number + 1];
+        t.election_json[0].fields.has_visits = (next && NM_NO_VISIT[next.pk]) ? 0 : NM_HAS_VISITS;
+    } catch (e) { /* worst case is a visit we didn't want, never a broken run */ }
+}
+
 cyoAdventure = function (a) {
     var ans = campaignTrail_temp.player_answers[campaignTrail_temp.player_answers.length - 1];
     nmApplyAnswer(ans);
+    nmGateVisits();
     // The record just changed, so the map's three tables are stale.
     nmSyncElectorate();
     nmPaintTracker(); // every answer is a write; refresh the read-out
@@ -1183,17 +1341,23 @@ cyoAdventure = function (a) {
 /* ============================================================
    Progress bar — display-only relabelling.
 
-   The player plays sixteen questions. questions_json holds twenty slots,
-   because Q3 is one question with four mutually exclusive branch slots and
-   the terminal is parked at the end. NM_DISPLAY maps a question's pk to the
+   The player plays seventeen questions. questions_json holds twenty-one
+   slots, because Q3 is one question with four mutually exclusive branch
+   slots and the terminal is parked at the end.
+
+   Seventeen counts Q17, the nominee reveal, which a run only reaches if the
+   doc has drafted a reveal for its nominee (NM_REVEAL). Until all nine are
+   drafted, a run that draws an undrafted nominee ends at "Question 16 of 17"
+   and goes straight to election night. NM_DISPLAY maps a question's pk to the
    number the player should actually see.
    ============================================================ */
-var NM_SPINE_TOTAL = 16;
+var NM_SPINE_TOTAL = 17;
 var NM_DISPLAY = {
     801: 1, 802: 2,
     803: 3, 804: 3, 805: 3, 806: 3,   // Q3a-d — one question, four variants
     807: 4, 808: 5, 809: 6, 810: 7, 811: 8, 812: 9,
-    813: 10, 814: 11, 816: 12, 817: 13, 818: 14, 819: 15, 820: 16
+    813: 10, 814: 11, 816: 12, 817: 13, 818: 14, 819: 15, 820: 16,
+    821: 17
     // 815, A HOUSE OF DYNAMITE, is a terminal and not on the spine
 };
 
@@ -1228,6 +1392,151 @@ function nmWatchProgress() {
         setInterval(nmPaintProgress, 300);
     }
     nmPaintProgress();
+}
+
+/* ============================================================
+   Host tooltips — the doc's "Tooltips" section.
+
+   Hover (or tab to) a Keepin' It 1600 host's name anywhere in the game
+   window — a question, an answer, advisor feedback — and his card appears.
+   The prose is never edited to get this: nmTagHosts() walks the window's
+   text after each paint and wraps the names it finds, so every line the doc
+   has written, and every one it will write, is covered without markup.
+
+   ADDING A NAME is one entry in NM_HOSTS. `names` are matched as whole
+   words, longest first, so "Jon Favreau" is one tag, not "Jon" plus a
+   tagged "Favreau". First names alone are deliberately not matched: there
+   are two Jons.
+   ============================================================ */
+var NM_HOSTS = [
+    { key: "favreau", names: ["Jon Favreau", "Favreau"],
+      tip: "Barack's prodigal son, the staffer turned failed screenwriter turned podcast host. Unabashedly progressive or an establishment hack, depending on who you ask." },
+    { key: "vietor", names: ["Tommy Vietor", "Vietor"],
+      tip: "Thomas Frederick Vietor IV, scion of the Eastern establishment and an obnoxious nuisance. Supposedly advised Barack on foreign policy, but you don't remember him being especially important." },
+    { key: "lovett", names: ["Jon Lovett", "Lovett"],
+      tip: "Somehow ended up as a White House staffer after winning an anonymous speechwriting contest for Hillary Clinton's 2008 campaign. Now a full-time Hollywood hack." },
+    { key: "rhodes", names: ["Ben Rhodes", "Rhodes"],
+      tip: "Prolific author of high school-level prose. One of Barack's foreign policy guys. How did he get that job with a creative writing degree from Rice?" }
+];
+
+var NM_HOST_BY_NAME = {};
+var NM_HOST_RE = (function () {
+    var all = [];
+    for (var i = 0; i < NM_HOSTS.length; i++) {
+        for (var j = 0; j < NM_HOSTS[i].names.length; j++) {
+            NM_HOST_BY_NAME[NM_HOSTS[i].names[j]] = NM_HOSTS[i];
+            all.push(NM_HOSTS[i].names[j]);
+        }
+    }
+    all.sort(function (a, b) { return b.length - a.length; });
+    return new RegExp("\\b(" + all.join("|").replace(/ /g, "\\s+") + ")\\b", "g");
+})();
+
+// Never descend into these: form controls, the map, and names already tagged.
+var NM_HOST_SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|BUTTON|SVG|svg)$/;
+
+function nmTagHosts(root) {
+    /* Both guards are for the playtest harness, which validates this file in a
+       sandbox whose `document` answers every call with another stand-in: there
+       a walker's nextNode() is never null, and an unguarded loop never ends. */
+    if (typeof Node === "undefined" || !(root instanceof Node)) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (n) {
+            for (var p = n.parentNode; p && p !== root; p = p.parentNode) {
+                if (NM_HOST_SKIP.test(p.nodeName) || (p.classList && p.classList.contains("nm_host"))) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+            }
+            NM_HOST_RE.lastIndex = 0;
+            return NM_HOST_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        }
+    });
+    var hits = [], n;
+    while ((n = walker.nextNode()) && n.nodeType === 3) hits.push(n);
+    for (var h = 0; h < hits.length; h++) {
+        var text = hits[h].nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+        NM_HOST_RE.lastIndex = 0;
+        while ((m = NM_HOST_RE.exec(text))) {
+            if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+            var host = NM_HOST_BY_NAME[m[1].replace(/\s+/g, " ")];
+            var span = document.createElement("span");
+            span.className = "nm_host";
+            span.setAttribute("data-nm-host", host.key);
+            span.setAttribute("tabindex", "0");
+            span.textContent = m[1];
+            frag.appendChild(span);
+            last = m.index + m[1].length;
+        }
+        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+        hits[h].parentNode.replaceChild(frag, hits[h]);
+    }
+}
+
+/* One floating card for the whole page, positioned from the name's box. It
+   lives on <body>, not inside the text, because the advisor overlay scrolls
+   (.overlay_window_content has overflow-y: auto) and would clip a card
+   anchored inside it. */
+function nmHostTip() {
+    var tip = document.getElementById("nm_host_tip");
+    if (!tip) {
+        tip = document.createElement("div");
+        tip.id = "nm_host_tip";
+        tip.setAttribute("role", "tooltip");
+        document.body.appendChild(tip);
+    }
+    return tip;
+}
+
+function nmShowHostTip(el) {
+    var host = null;
+    for (var i = 0; i < NM_HOSTS.length; i++) if (NM_HOSTS[i].key === el.getAttribute("data-nm-host")) host = NM_HOSTS[i];
+    if (!host) return;
+    var tip = nmHostTip();
+    tip.innerHTML = "<b>" + host.names[0] + "</b>" + host.tip;
+    tip.style.display = "block";
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight;
+    var left = Math.min(Math.max(6, r.left + r.width / 2 - w / 2), window.innerWidth - w - 6);
+    var top = r.top - ht - 8;
+    if (top < 6) top = r.bottom + 8; // no room above: drop below the name
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+}
+
+function nmHideHostTip() {
+    var tip = document.getElementById("nm_host_tip");
+    if (tip) tip.style.display = "none";
+}
+
+function nmHostTarget(ev) {
+    var t = ev.target;
+    return (t && t.closest) ? t.closest(".nm_host") : null;
+}
+
+function nmWatchHosts() {
+    var target = document.getElementById("game_window") || document.body;
+    var queued = false;
+    // Batched to one pass per tick: the map repaints in bursts, and the tagger's
+    // own wrapping fires the observer again (the second pass finds nothing new).
+    function tag() {
+        if (queued) return;
+        queued = true;
+        setTimeout(function () {
+            queued = false;
+            try { nmTagHosts(target); } catch (e) { /* tooltips are garnish */ }
+        }, 0);
+    }
+    if (window.MutationObserver) {
+        new window.MutationObserver(function () { nmHideHostTip(); tag(); })
+            .observe(target, { childList: true, subtree: true });
+    } else {
+        setInterval(tag, 500);
+    }
+    document.addEventListener("mouseover", function (ev) { var el = nmHostTarget(ev); if (el) nmShowHostTip(el); });
+    document.addEventListener("mouseout", function (ev) { if (nmHostTarget(ev)) nmHideHostTip(); });
+    document.addEventListener("focusin", function (ev) { var el = nmHostTarget(ev); if (el) nmShowHostTip(el); });
+    document.addEventListener("focusout", function (ev) { if (nmHostTarget(ev)) nmHideHostTip(); });
+    window.addEventListener("scroll", nmHideHostTip, true);
+    tag();
 }
 
 /* ============================================================
@@ -2097,7 +2406,8 @@ window.nmSyncElectorate = nmSyncElectorate; // console debugging
    Everything the preview touches is restored afterwards: `nm`, the
    feedback strings nmAfterQ* rewrites, question_number, the opposition
    slot (a Q16 answer runs the nominee cascade, which renames pk 301 and
-   rewrites its scores), and Math.random (stubbed, so opening the window
+   rewrites its scores), the Q17 reveal slot the cascade also writes, and
+   Math.random (stubbed, so opening the window
    cannot consume a seeded draw and shift every number after it).
 
    It follows the tracker's rule: current values and what this answer
@@ -2180,6 +2490,7 @@ function nmPreviewAnswer(answerPk) {
         nmRestoreRecord(record);
         nmRestoreFeedback(feedback);
         nmRestoreGop(gop);
+        nmWriteReveal(record.gop_nominee);
         campaignTrail_temp.question_number = questionNumber;
         return null;
     }
@@ -2189,6 +2500,7 @@ function nmPreviewAnswer(answerPk) {
     nmRestoreRecord(record);
     nmRestoreFeedback(feedback);
     nmRestoreGop(gop);
+    nmWriteReveal(record.gop_nominee); // a Q16 dry run wrote the slot too
     campaignTrail_temp.question_number = questionNumber;
 
     return { before: record, after: moved, electorate_before: before, electorate_after: after, jumped: jumped };
@@ -2442,6 +2754,17 @@ try {
         /* Below the width where the pinned panel would sit over the map, it docks
            to the bottom-right as a collapsed pill the player can open on demand */
         "@media (max-width: 1180px) { #nm_tracker { top: auto; bottom: 10px; right: 10px; width: 190px; } }" +
+        /* Host names with a tooltip: a dotted underline says "hover me" without
+           shouting over the prose */
+        ".nm_host { border-bottom: 1px dotted currentColor; cursor: help; }" +
+        ".nm_host:focus { outline: 1px solid #224192; outline-offset: 1px; }" +
+        "#nm_host_tip { display: none; position: fixed; z-index: 10000; max-width: 280px;" +
+        "  background: #0B1F4E; color: #FFFFFF; border-top: 3px solid #EB2026; border-radius: 3px;" +
+        "  padding: 7px 10px; font-family: Arial, sans-serif; font-size: 12px; font-weight: 400;" +
+        "  line-height: 1.4; text-align: left; text-transform: none; letter-spacing: 0;" +
+        "  box-shadow: 0 2px 10px rgba(0,0,0,.4); pointer-events: none; }" +
+        "#nm_host_tip b { display: block; font-family: 'Montserrat', Arial, sans-serif; font-weight: 800;" +
+        "  text-transform: uppercase; letter-spacing: .06em; font-size: 10px; margin-bottom: 3px; }" +
         "</style>";
 } catch (nmStyleErr) {
     try {
@@ -2464,6 +2787,14 @@ try {
 } catch (nmProgressErr) {
     try {
         console.warn("No Malarkey: progress-bar relabel failed (engine still active):", nmProgressErr);
+    } catch (e) { /* console unavailable */ }
+}
+
+try {
+    nmWatchHosts();
+} catch (nmHostsErr) {
+    try {
+        console.warn("No Malarkey: host tooltips failed (engine still active):", nmHostsErr);
     } catch (e) { /* console unavailable */ }
 }
 

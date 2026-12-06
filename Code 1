@@ -794,9 +794,8 @@ var NM_REVEAL = {
               feedback: "This helps you with your base, but the rest of the country is receptive to Christie's message. On Keepin' It 1600, recurring guest Tim Miller announces he's re-registered as a Republican." },
             { text: "Real conservatives still hate this guy's guts. He's a blue-state moderate at the end of the day. It couldn't hurt to play up some of my more…traditional positions. I was tough on crime and supported foreign intervention in the Senate. Maybe we can get some of those ancestral Democrats back on board.",
               feedback: "On Keepin' It 1600's new spinoff foreign policy show, Blob Damn It, Rhodes solemnly announces that he is endorsing Green Party nominee Jill Stein." },
-            // The doc has no advisor feedback for this answer yet.
-            { text: "We're not going to be able to out-moderate Christie. Double down on the progressiveism. If we turn out our base, we might be able to salvage this thing.",
-              feedback: null }
+            { text: "We're not going to be able to out-moderate Christie. Double down on the progressivism. If we turn out our base, we might be able to salvage this thing.",
+              feedback: "This approach has mixed results. Some progressive voters genuinely view you as an effective president, but many others remain disappointed with your presidency. Klain tells you that the only way out is through." }
         ]
     }
 };

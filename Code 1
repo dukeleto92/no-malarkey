@@ -1396,16 +1396,18 @@ function nmWatchProgress() {
 /* ============================================================
    Host tooltips — the doc's "Tooltips" section.
 
-   Hover (or tab to) a Keepin' It 1600 host's name anywhere in the game
-   window — a question, an answer, advisor feedback — and his card appears.
+   Hover (or tab to) a name anywhere in the game window — a question, an
+   answer, advisor feedback — and that person's card appears: the Keepin'
+   It 1600 hosts, plus the administration and its foils.
    The prose is never edited to get this: nmTagHosts() walks the window's
    text after each paint and wraps the names it finds, so every line the doc
    has written, and every one it will write, is covered without markup.
 
    ADDING A NAME is one entry in NM_HOSTS. `names` are matched as whole
    words, longest first, so "Jon Favreau" is one tag, not "Jon" plus a
-   tagged "Favreau". First names alone are deliberately not matched: there
-   are two Jons.
+   tagged "Favreau". names[0] is the card's heading. First names alone are
+   deliberately not matched (there are two Jons; "Paul" is also Rand Paul),
+   with one exception: everyone in this story calls him Barack.
    ============================================================ */
 var NM_HOSTS = [
     { key: "favreau", names: ["Jon Favreau", "Favreau"],
@@ -1414,8 +1416,25 @@ var NM_HOSTS = [
       tip: "Thomas Frederick Vietor IV, scion of the Eastern establishment and an obnoxious nuisance. Supposedly advised Barack on foreign policy, but you don't remember him being especially important." },
     { key: "lovett", names: ["Jon Lovett", "Lovett"],
       tip: "Somehow ended up as a White House staffer after winning an anonymous speechwriting contest for Hillary Clinton's 2008 campaign. Now a full-time Hollywood hack." },
+    { key: "pfeiffer", names: ["Dan Pfeiffer", "Pfeiffer"],
+      tip: "The most disappointing of all those jokers. You were a mentor of sorts to him during your vice presidency. Pfeiffer is a team player and consummate professional, but you worry about the bad crowd he's fallen in with." },
     { key: "rhodes", names: ["Ben Rhodes", "Rhodes"],
-      tip: "Prolific author of high school-level prose. One of Barack's foreign policy guys. How did he get that job with a creative writing degree from Rice?" }
+      tip: "Prolific author of high school-level prose. One of Barack's foreign policy guys. How did he get that job with a creative writing degree from Rice University?" },
+    // Not "Paul" on its own: the prose also has Rand Paul and Paul Manafort.
+    { key: "ryan", names: ["Paul Ryan", "Ryan"],
+      tip: "The reluctant Republican House Speaker. He dreams of cutting government spending to the bone. Your supporters are counting on you to stop him." },
+    { key: "rice", names: ["Susan Rice", "Rice"],
+      tip: "Your Secretary of State. She was one of Barack's closest aides, and you always got along well with her." },
+    { key: "cunningham", names: ["Nelson Cunningham", "Cunningham"],
+      tip: "Your United States Trade Representative. Smart as a whip and reliable, too." },
+    { key: "obama", names: ["Barack Obama", "Obama", "Barack"],
+      tip: "Your predecessor, whose looming shadow seems to grow larger every day. He is your best friend, worst enemy, and the reason you're still relevant after your failed 2008 presidential campaign." },
+    { key: "dunford", names: ["Joseph Dunford", "Dunford"],
+      tip: "The Chairman of the Joint Chiefs of Staff. He is adamant that you cannot be the president who abandons the Middle East." },
+    { key: "siskel", names: ["Ed Siskel", "Siskel"],
+      tip: "The White House Counsel and as loyal as they come." },
+    { key: "klain", names: ["Ronald Klain", "Ron Klain", "Klain"],
+      tip: "You have been to hell and back with this guy. You have loved and hated each other, and each of you can't live without the other. There's no one else you would have wanted as your Chief of Staff." }
 ];
 
 var NM_HOST_BY_NAME = {};
@@ -1442,7 +1461,8 @@ function nmTagHosts(root) {
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode: function (n) {
             for (var p = n.parentNode; p && p !== root; p = p.parentNode) {
-                if (NM_HOST_SKIP.test(p.nodeName) || (p.classList && p.classList.contains("nm_host"))) {
+                if (NM_HOST_SKIP.test(p.nodeName) || (p.classList && p.classList.contains("nm_host")) ||
+                    p.id === "nm_host_tip" || p.id === "nm_tracker") {
                     return NodeFilter.FILTER_REJECT;
                 }
             }
@@ -1525,7 +1545,14 @@ function nmWatchHosts() {
         }, 0);
     }
     if (window.MutationObserver) {
-        new window.MutationObserver(function () { nmHideHostTip(); tag(); })
+        new window.MutationObserver(function (records) {
+            // The card's own repaint is not a page change (it can sit inside
+            // the watched node when #game_window is missing and we watch body).
+            var tip = document.getElementById("nm_host_tip");
+            for (var i = 0; i < records.length; i++) {
+                if (!tip || !tip.contains(records[i].target)) { nmHideHostTip(); tag(); return; }
+            }
+        })
             .observe(target, { childList: true, subtree: true });
     } else {
         setInterval(tag, 500);

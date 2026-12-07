@@ -2747,6 +2747,26 @@ try {
            the height follow the photo; the cap only crops a very tall one,
            from the top so the face stays in frame. */
         "#election_image img { width: 300px; height: auto; max-height: 300px; object-fit: cover; object-position: center top; }" +
+        /* Candidate and running-mate bios: the engine hard-codes the photo at
+           210x250, a tall frame that cover-crops a landscape photo down to a
+           narrow strip of the room. Same fix as the thumbnail: keep a fixed
+           width, let the height follow the photo, and let the bordered holder
+           shrink to it instead of holding the engine's 250px. Scoped by id:
+           .person_image is also the bare <img> on the results screen. */
+        "#candidate_image, #running_mate_image { height: auto; line-height: 0; }" +
+        "#candidate_image img, #running_mate_image img { width: 300px; height: auto; max-height: 340px; object-fit: cover; object-position: center top; }" +
+        /* Text beside a floated photo: as its own block formatting context the
+           summary stays a column to the right of the photo instead of wrapping
+           back under it once the text runs past the photo's bottom edge. The
+           first paragraph's top margin is dropped so the text starts level
+           with the top of the photo. */
+        "#election_summary, .person_summary { display: flow-root; padding-bottom: 1em; }" +
+        "#election_summary > :first-child, .person_summary > :first-child { margin-top: 0; }" +
+        "#election_summary { padding-top: 1em; }" +
+        ".person_summary { padding-top: 1.2em; }" +
+        /* The list's default 40px indent used to sit under the float and go
+           unseen; beside it, it would push the bullets in past the paragraphs. */
+        ".person_summary ul { padding-left: 0; }" +
         "#results_container { color: #000000; }" +
         /* Variable tracker: pinned to the right of the game window */
         "#nm_tracker { position: fixed; top: 12px; right: 12px; width: 218px; z-index: 9999;" +

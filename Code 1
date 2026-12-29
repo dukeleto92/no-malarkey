@@ -2748,13 +2748,19 @@ try {
            from the top so the face stays in frame. */
         "#election_image img { width: 300px; height: auto; max-height: 300px; object-fit: cover; object-position: center top; }" +
         /* Candidate and running-mate bios: the engine hard-codes the photo at
-           210x250, a tall frame that cover-crops a landscape photo down to a
-           narrow strip of the room. Same fix as the thumbnail: keep a fixed
-           width, let the height follow the photo, and let the bordered holder
-           shrink to it instead of holding the engine's 250px. Scoped by id:
+           210x250. Lay the bio out as two columns instead, with the photo
+           filling the full height of the text beside it, so there is no gap
+           under the photo whatever the bio's length. The <img> is absolute so
+           that its own size never drives the row height. Scoped by id:
            .person_image is also the bare <img> on the results screen. */
-        "#candidate_image, #running_mate_image { height: auto; line-height: 0; }" +
-        "#candidate_image img, #running_mate_image img { width: 300px; height: auto; max-height: 340px; object-fit: cover; object-position: center top; }" +
+        "#candidate_description_window, #running_mate_description_window { display: flex; align-items: stretch; }" +
+        "#candidate_image, #running_mate_image { position: relative; flex: 0 0 270px; float: none; height: auto; min-height: 320px; margin: 1em; box-sizing: border-box; }" +
+        "#candidate_image img, #running_mate_image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }" +
+        "#candidate_description_window .person_summary, #running_mate_description_window .person_summary { flex: 1 1 0; min-width: 0; padding: 1em 1em 1em 0; }" +
+        "#candidate_description_window .person_summary > :last-child { margin-bottom: 0; }" +
+        /* Biden sits right of centre in the Oval Office photo; a centred crop
+           cuts his shoulder off. */
+        "#candidate_image img[src*='addresses_the_nation_from_the_Oval_Office'] { object-position: 88% center; }" +
         /* Text beside a floated photo: as its own block formatting context the
            summary stays a column to the right of the photo instead of wrapping
            back under it once the text runs past the photo's bottom edge. The
@@ -2763,7 +2769,6 @@ try {
         "#election_summary, .person_summary { display: flow-root; padding-bottom: 1em; }" +
         "#election_summary > :first-child, .person_summary > :first-child { margin-top: 0; }" +
         "#election_summary { padding-top: 1em; }" +
-        ".person_summary { padding-top: 1.2em; }" +
         /* The list's default 40px indent used to sit under the float and go
            unseen; beside it, it would push the bullets in past the paragraphs. */
         ".person_summary ul { padding-left: 0; }" +
